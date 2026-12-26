@@ -118,7 +118,11 @@ def BARSSINCEN(S, N):                  # N周期内第一次S条件成立到现�
     return pd.Series(S).rolling(N).apply(lambda x:N-1-np.argmax(x) if np.argmax(x) or x[0] else float('nan'),raw=True).values
   
 def CROSS(S1, S2):                     # 判断向上金叉穿越 CROSS(MA(C,5),MA(C,10))  判断向下死叉穿越 CROSS(MA(C,10),MA(C,5))   
-    return np.concatenate(([False], np.logical_not((S1>S2)[:-1]) & (S1>S2)[1:]))    # 不使用0级函数,移植方便  by jqz1226
+    # 比较相邻位置，避免 pandas 对切片后的索引重新对齐。
+    above = np.greater(np.asarray(S1), np.asarray(S2))
+    crossed = np.zeros_like(above, dtype=bool)
+    crossed[1:] = ~above[:-1] & above[1:]
+    return crossed
     
 def LONGCROSS(S1,S2,N):                # 两条线维持一定周期后交叉,S1在N周期内都小于S2,本周期从S1下方向上穿过S2时返回1,否则返回0         
     return  np.array(np.logical_and(LAST(S1<S2,N,1),(S1>S2)),dtype=bool)            # N=1时等同于CROSS(S1, S2)
